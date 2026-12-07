@@ -1,0 +1,6 @@
+[
+  {
+    "type": "sqlite",
+    "path": "c:\\AppDev\\antrean-rs\\backend\\database.db"
+  }
+]

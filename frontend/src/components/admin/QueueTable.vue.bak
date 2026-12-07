@@ -1,0 +1,15 @@
+<template>
+  <section class="overflow-hidden rounded-2xl border border-[#e5eaf0] bg-white shadow-[0_2px_8px_rgba(16,24,40,0.02)]">
+    <div class="flex items-center justify-between border-b border-[#eef1f5] px-5 py-5 sm:px-6"><div><h2 class="text-lg font-bold text-[#101828]">Antrean Menunggu</h2><p class="mt-1 text-sm text-[#667085]">Daftar pasien yang siap dipanggil</p></div><span class="rounded-full bg-[#edf2ff] px-3 py-1 text-xs font-semibold text-[#465fff]">{{ queues.length }} pasien</span></div>
+    <div class="overflow-x-auto"><table class="w-full min-w-[840px] text-left"><thead class="bg-[#f9fafb] text-xs uppercase tracking-wide text-[#98a2b3]"><tr><th class="px-5 py-3 font-semibold sm:px-6">Nomor</th><th class="px-5 py-3 font-semibold">Waktu Masuk</th><th class="px-5 py-3 font-semibold">Loket Tujuan</th><th class="px-5 py-3 font-semibold">Status</th><th class="px-5 py-3 text-right font-semibold sm:px-6">Aksi</th></tr></thead><tbody class="divide-y divide-[#eef1f5]"><tr v-for="(queue, index) in queues" :key="queue.id || index" class="transition hover:bg-[#fbfcff]"><td class="px-5 py-4 sm:px-6"><span class="text-lg font-bold text-[#465fff]">{{ queue.queue_number }}</span></td><td class="px-5 py-4 text-sm text-[#667085]">{{ formatDateTimeWIB(queue.created_at) }}</td><td class="px-5 py-4"><select v-model="lokets[queue.id || index]" class="rounded-lg border border-[#e5eaf0] bg-white px-2.5 py-2 text-xs text-[#475467] outline-none focus:border-[#465fff]"><option>Loket 1</option><option>Loket 2</option><option>Loket 3</option></select></td><td class="px-5 py-4"><span class="rounded-full bg-[#ecfdf3] px-2.5 py-1 text-xs font-semibold text-[#12b76a]">Menunggu</span></td><td class="px-5 py-4 text-right sm:px-6"><div class="flex justify-end gap-2"><button class="rounded-lg border border-[#e5eaf0] px-3 py-2 text-xs font-semibold text-[#475467] transition hover:border-[#465fff] hover:text-[#465fff]" @click="$emit('print', queue)">Cetak Voucher</button><button class="rounded-lg bg-[#465fff] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#3641d9]" @click="$emit('call', queue, lokets[queue.id || index])">Panggil</button></div></td></tr><tr v-if="queues.length === 0"><td colspan="5" class="px-6 py-14 text-center text-sm text-[#98a2b3]">Tidak ada antrean yang sedang menunggu.</td></tr></tbody></table></div>
+  </section>
+</template>
+
+<script setup>
+import { formatDateTimeWIB } from '@/utils/date';
+import { reactive } from 'vue';
+
+defineProps({ queues: { type: Array, default: () => [] } });
+defineEmits(['call', 'print']);
+const lokets = reactive({});
+</script>

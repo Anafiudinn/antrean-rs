@@ -1,0 +1,205 @@
+<template>
+  <AdminLayout active-item="Antrean" @navigate="$emit('navigate', $event)">
+    <div class="queue-workspace mx-auto flex min-h-[calc(100vh-112px)] max-w-[1500px] flex-col gap-4">
+      <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+        <div>
+          <h1 class="text-[26px] font-bold tracking-[-.04em] text-[#25263b]">Manajemen Antrean</h1>
+          <p class="mt-1 text-xs text-[#85869a]">{{ todayLabel }}</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="rounded-full bg-[#f0edff] px-3.5 py-1.5 text-[11px] font-semibold text-[#6554ed]">{{ eligibleRows.length }} pasien menunggu</span>
+          <span class="rounded-full bg-[#f0f1f6] px-3.5 py-1.5 text-[11px] font-semibold text-[#70728b]">{{ queueStore.availableLokets.length }} loket aktif</span>
+          <span class="inline-flex items-center gap-2 rounded-full bg-[#e6f7f0] px-3.5 py-1.5 text-[11px] font-semibold text-[#078764]"><span class="h-2 w-2 rounded-full" :class="queueStore.wsStatus === 'Connected' ? 'bg-[#15966f]' : 'bg-[#e9a23b]'"></span>{{ queueStore.wsStatus === 'Connected' ? 'Terhubung' : 'Menyambungkan' }}</span>
+        </div>
+      </div>
+
+      <p v-if="errorMessage" role="alert" class="rounded-xl border border-[#fecdca] bg-white px-4 py-3 text-sm text-[#b42318]">{{ errorMessage }}</p>
+
+      <section class="flex flex-col gap-4 rounded-[18px] border border-[#e3e5ef] bg-white p-4 shadow-[0_2px_8px_rgba(35,36,67,.025)] sm:flex-row sm:items-center sm:px-5 sm:py-4">
+        <div class="min-w-0 border-b border-[#e7e8f0] pb-3 sm:min-w-[250px] sm:border-b-0 sm:border-r sm:pb-0 sm:pr-5">
+          <p class="text-[10px] font-bold uppercase tracking-wide text-[#777991]">Sedang dipanggil <span class="text-[#c1c2cf">·</span> {{ queueStore.currentLoket || queueStore.selectedLoket }}</p>
+          <div class="mt-1.5 flex flex-wrap items-center gap-3">
+            <p class="text-[38px] font-bold leading-none tracking-[-.055em] text-[#6554ed]">{{ queueStore.currentQueue || '—' }}</p>
+            <span v-if="queueStore.currentQueue" class="inline-flex items-center gap-1.5 rounded-full bg-[#e6f7f0] px-3 py-1.5 text-[10px] font-semibold text-[#078764]"><span class="h-2 w-2 rounded-full bg-[#15966f]"></span>Melayani</span>
+            <span v-else class="text-xs text-[#85869a]">Belum ada panggilan</span>
+          </div>
+        </div>
+
+        <div class="grid flex-1 grid-cols-2 gap-2 sm:grid-cols-[1.3fr_1fr_.65fr_1.6fr]">
+          <button class="col-span-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#6554ed] px-4 py-2.5 text-xs font-semibold text-white shadow-[0_3px_8px_rgba(101,84,237,.16)] transition hover:bg-[#5142db] disabled:cursor-not-allowed disabled:opacity-50 sm:col-span-1" :disabled="!eligibleRows.length || busy" @click="callNext">
+            {{ busy ? 'Memproses...' : 'Panggil Berikutnya' }} <span aria-hidden="true">→</span>
+          </button>
+          <button class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#e3e4ee] bg-white px-3 py-2.5 text-xs font-semibold text-[#34354c] transition hover:bg-[#f8f7fc] disabled:cursor-not-allowed disabled:opacity-50" :disabled="!queueStore.currentQueue || busy" @click="recall"><span aria-hidden="true">↻</span> Panggil Ulang</button>
+          <button class="min-h-11 rounded-xl border border-[#f2dfbe] bg-[#fff8ed] px-3 py-2.5 text-xs font-semibold text-[#a65d00] transition hover:bg-[#fff4df] disabled:cursor-not-allowed disabled:opacity-50" :disabled="!queueStore.currentQueueId || busy" @click="updateCurrentStatus('skipped')">Lewati</button>
+          <button class="col-span-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#eaf6f1] px-3 py-2.5 text-xs font-semibold text-[#078764] transition hover:bg-[#dff2e9] disabled:cursor-not-allowed disabled:opacity-50 sm:col-span-1" :disabled="!queueStore.currentQueueId || busy" @click="updateCurrentStatus('completed')"><span aria-hidden="true">✓</span> Selesaikan Antrean</button>
+        </div>
+      </section>
+
+      <section class="flex min-h-[380px] flex-1 flex-col overflow-hidden rounded-[18px] border border-[#e3e5ef] bg-white shadow-[0_2px_8px_rgba(35,36,67,.025)]">
+        <div class="flex flex-col justify-between gap-3 border-b border-[#ececf3] px-4 py-3.5 sm:flex-row sm:items-center sm:px-5">
+          <div class="flex items-center gap-3"><h2 class="text-sm font-bold tracking-tight text-[#292a40]">Antrean menunggu</h2><span class="rounded-full bg-[#f0edff] px-2.5 py-1 text-[10px] font-semibold text-[#6554ed]">{{ filteredRows.length }} pasien</span></div>
+          <div class="grid grid-cols-2 gap-2 sm:flex">
+            <label class="relative col-span-2 flex min-w-0 items-center sm:col-span-1 sm:w-[210px]"><svg viewBox="0 0 24 24" class="absolute left-3 h-4 w-4 text-[#85869a]" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5" stroke-linecap="round"/></svg><input v-model="searchQueue" class="h-9 w-full rounded-[10px] border border-[#e3e4ee] bg-white pl-9 pr-3 text-[11px] text-[#292a40] outline-none transition placeholder:text-[#8a8ba0] focus:border-[#8a7cf2] focus:ring-2 focus:ring-[#f0edff]" placeholder="Cari nomor antrean..." aria-label="Cari nomor antrean" /></label>
+            <select v-model="statusFilter" class="h-9 rounded-[10px] border border-[#e3e4ee] bg-white px-3 text-[11px] text-[#34354c] outline-none focus:border-[#8a7cf2] sm:w-[145px]" aria-label="Filter status"><option value="all">Semua status</option><option value="waiting">Menunggu</option></select>
+            <select v-model="serviceFilter" class="col-span-2 h-9 rounded-[10px] border border-[#e3e4ee] bg-white px-3 text-[11px] text-[#34354c] outline-none focus:border-[#8a7cf2] sm:col-span-1 sm:w-[190px]" aria-label="Filter layanan"><option value="all">Semua layanan</option><option v-for="service in services" :key="service" :value="service">{{ service }}</option></select>
+          </div>
+        </div>
+
+        <div class="flex-1 overflow-auto">
+          <table class="w-full min-w-[650px] table-fixed text-left">
+            <thead class="sticky top-0 z-10 bg-[#f8f8fc] text-[9px] font-bold uppercase tracking-wide text-[#777991]">
+              <tr><th class="w-[13%] px-5 py-3">Nomor</th><th class="w-[20%] px-4 py-3">Kategori layanan</th><th class="w-[30%] px-4 py-3">Waktu masuk ↓</th><th class="w-[20%] px-4 py-3">Status</th><th class="w-[17%] px-5 py-3 text-right">Aksi</th></tr>
+            </thead>
+            <tbody class="divide-y divide-[#ececf3]">
+              <tr v-for="queue in pageRows" :key="queue.id" class="transition hover:bg-[#fbfaff]">
+                <td class="truncate px-5 py-3.5 text-xs font-bold text-[#6554ed]">{{ queue.queue_number }}</td>
+                <td class="truncate px-4 py-3.5 text-xs text-[#34354c]">{{ serviceLabel(queue) }}</td>
+                <td class="px-4 py-3.5 text-xs tabular-nums text-[#777991]">{{ formatDateTimeWIB(queue.created_at) }}</td>
+                <td class="px-4 py-3.5"><span class="inline-flex rounded-full bg-[#fff3e5] px-3 py-1 text-[10px] font-semibold text-[#a65d00]">Menunggu</span></td>
+                <td class="px-5 py-3 text-right"><button class="min-w-[100px] rounded-[10px] bg-[#f0edff] px-3 py-2 text-[10px] font-semibold text-[#6554ed] transition hover:bg-[#e7e2ff] disabled:opacity-50" :disabled="busy" @click="callQueue(queue)">Panggil <span aria-hidden="true">→</span></button></td>
+              </tr>
+              <tr v-if="loading"><td colspan="5" class="px-5 py-10 text-center text-xs text-[#777991]">Memuat antrean...</td></tr>
+              <tr v-else-if="!filteredRows.length"><td colspan="5" class="px-5 py-10 text-center text-xs text-[#85869a]">{{ rows.length ? 'Tidak ada antrean yang cocok dengan filter.' : 'Tidak ada antrean menunggu.' }}</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="flex items-center justify-between border-t border-[#e7e8f0] px-4 py-2.5 text-[10px] text-[#85869a] sm:px-5">
+          <span>{{ filteredRows.length ? `${(currentPage - 1) * pageSize + 1}–${Math.min(currentPage * pageSize, filteredRows.length)} dari ${filteredRows.length} antrean` : 'Tidak ada antrean' }}</span>
+          <div class="flex items-center gap-2"><span class="hidden sm:inline">Baris per halaman</span><select v-model.number="pageSize" class="h-8 rounded-lg border border-[#e3e4ee] bg-white px-2 text-[10px] text-[#292a40]"><option :value="10">10</option><option :value="25">25</option><option :value="50">50</option></select><button class="grid h-8 w-8 place-items-center rounded-lg bg-[#f5f6fa] text-[#777991] disabled:opacity-40" :disabled="currentPage <= 1" aria-label="Halaman sebelumnya" @click="currentPage -= 1">‹</button><span class="grid h-8 min-w-8 place-items-center rounded-lg bg-[#f0edff] px-2 font-semibold text-[#6554ed]">{{ currentPage }} / {{ pageCount }}</span><button class="grid h-8 w-8 place-items-center rounded-lg bg-[#f5f6fa] text-[#777991] disabled:opacity-40" :disabled="currentPage >= pageCount" aria-label="Halaman berikutnya" @click="currentPage += 1">›</button></div>
+        </div>
+      </section>
+
+      <footer class="flex items-center justify-between gap-3 text-[10px] text-[#85869a]"><p>Pintasan: <kbd class="rounded bg-white px-1.5 py-0.5">Space</kbd> Panggil berikutnya <span class="mx-1">·</span> <kbd class="rounded bg-white px-1.5 py-0.5">R</kbd> Panggil ulang</p><p class="hidden sm:block">Sistem Antrean Terintegrasi v2.0</p></footer>
+    </div>
+  </AdminLayout>
+</template>
+
+<script setup>
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { useQueueStore } from '@/stores/queueStore';
+import AdminLayout from '@/layouts/AdminLayout.vue';
+import api from '@/services/api';
+import { formatDateTimeWIB } from '@/utils/date';
+
+defineEmits(['navigate']);
+const queueStore = useQueueStore();
+const rows = computed(() => queueStore.waitingList);
+const searchQueue = ref('');
+const statusFilter = ref('all');
+const serviceFilter = ref('all');
+const pageSize = ref(25);
+const currentPage = ref(1);
+const categories = ref([]);
+const serviceLabel = (queue) => queue.category_name || queue.service_name || categories.value.find((category) => category.id === queue.category_id)?.name || `Layanan ${queue.category_id}`;
+const services = computed(() => [...new Set(rows.value.map(serviceLabel))]);
+const selectedDesk = computed(() => queueStore.availableDesks.find((desk) => desk.name === queueStore.selectedLoket));
+const eligibleRows = computed(() => {
+  const categoryIDs = selectedDesk.value?.category_ids || [];
+  return rows.value.filter((queue) => categoryIDs.includes(queue.category_id));
+});
+const filteredRows = computed(() => eligibleRows.value.filter((queue) => {
+  const query = searchQueue.value.trim().toLocaleLowerCase('id-ID');
+  const service = serviceLabel(queue);
+  return (!query || queue.queue_number.toLocaleLowerCase('id-ID').includes(query))
+    && (statusFilter.value === 'all' || statusFilter.value === 'waiting')
+    && (serviceFilter.value === 'all' || service === serviceFilter.value);
+}));
+const pageCount = computed(() => Math.max(1, Math.ceil(filteredRows.value.length / pageSize.value)));
+const pageRows = computed(() => filteredRows.value.slice((currentPage.value - 1) * pageSize.value, currentPage.value * pageSize.value));
+watch([searchQueue, statusFilter, serviceFilter, pageSize], () => { currentPage.value = 1; });
+const todayLabel = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' }).format(new Date());
+const loading = ref(false);
+const busy = ref(false);
+const errorMessage = ref('');
+
+const errorText = (error) => {
+  const response = error.response?.data;
+  return typeof response === 'string' ? response : response?.error || error.message || 'Terjadi kesalahan saat menghubungi server.';
+};
+
+const loadQueues = async () => {
+  loading.value = true;
+  errorMessage.value = '';
+  try {
+    const queueResponse = await api.listWaitingQueues();
+    queueStore.setWaitingQueues(queueResponse.data);
+    try {
+      const categoryResponse = await api.listCategories();
+      categories.value = categoryResponse.data;
+    } catch (error) {
+      console.warn('Kategori layanan tidak dapat dimuat:', error);
+    }
+    try {
+      const deskResponse = await api.listDesks();
+      queueStore.setAvailableDesks(deskResponse.data);
+    } catch (error) {
+      console.warn('Data loket tidak dapat dimuat:', error);
+    }
+  } catch (error) {
+    errorMessage.value = errorText(error);
+  } finally {
+    loading.value = false;
+  }
+};
+
+const callQueue = async (queue) => {
+  if (!queue?.id || busy.value) return;
+  if (!selectedDesk.value?.category_ids.includes(queue.category_id)) {
+    errorMessage.value = `Antrean ini bukan layanan yang ditangani ${queueStore.selectedLoket}.`;
+    return;
+  }
+  busy.value = true;
+  errorMessage.value = '';
+  try {
+    await api.callQueue(queue.id, queueStore.selectedLoket);
+    queueStore.currentQueueId = queue.id;
+    queueStore.currentQueue = queue.queue_number;
+    queueStore.currentLoket = queueStore.selectedLoket;
+    queueStore.waitingList = queueStore.waitingList.filter((item) => item.id !== queue.id);
+  } catch (error) {
+    errorMessage.value = errorText(error);
+  } finally {
+    busy.value = false;
+  }
+};
+
+const callNext = () => callQueue(filteredRows.value[0]);
+const recall = () => {
+  if (!queueStore.currentQueue || !('speechSynthesis' in window)) return;
+  const utterance = new SpeechSynthesisUtterance(`Nomor antrean ${queueStore.currentQueue}, silakan menuju ${queueStore.currentLoket || queueStore.selectedLoket}`);
+  utterance.lang = 'id-ID';
+  window.speechSynthesis.speak(utterance);
+};
+
+const updateCurrentStatus = async (status) => {
+  if (!queueStore.currentQueueId || busy.value) return;
+  busy.value = true;
+  errorMessage.value = '';
+  try {
+    await api.updateQueueStatus(queueStore.currentQueueId, status);
+    queueStore.currentQueueId = null;
+    queueStore.currentQueue = null;
+    queueStore.currentLoket = null;
+  } catch (error) {
+    errorMessage.value = errorText(error);
+  } finally {
+    busy.value = false;
+  }
+};
+
+const keyHandler = (event) => {
+  if (event.target?.closest?.('input, textarea, select, button')) return;
+  if (event.code === 'Space') {
+    event.preventDefault();
+    callNext();
+  }
+  if (event.key.toLowerCase() === 'r') recall();
+};
+
+onMounted(() => {
+  loadQueues();
+  window.addEventListener('keydown', keyHandler);
+});
+onUnmounted(() => window.removeEventListener('keydown', keyHandler));
+</script>

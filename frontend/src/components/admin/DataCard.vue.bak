@@ -1,0 +1,6 @@
+<template>
+  <section class="rounded-2xl border border-[#e5eaf0] bg-white p-5 shadow-[0_2px_8px_rgba(16,24,40,0.02)] sm:p-6"><div class="mb-6 flex items-start justify-between"><div class="flex items-center gap-3"><div class="flex h-11 w-11 items-center justify-center rounded-xl bg-[#f2f4f7] text-xl text-[#475467]"><slot name="icon">▦</slot></div><div><h2 class="text-lg font-bold text-[#101828]">{{ title }}</h2><p class="mt-1 text-sm text-[#667085]">{{ description }}</p></div></div><button class="rounded-lg bg-[#eeedff] px-3 py-2 text-xs font-semibold text-[#6554ed] hover:bg-[#dfe7ff]">+ {{ addLabel }}</button></div><slot /></section>
+</template>
+<script setup>
+defineProps({ title: String, description: String, addLabel: String });
+</script>
