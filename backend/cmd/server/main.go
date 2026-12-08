@@ -4,6 +4,8 @@ import (
 	"database/sql"
 	"log"
 	"net/http"
+	"os"
+	"path/filepath"
 	"time"
 
 	deliveryHttp "antrean-rs/internal/delivery/http"
@@ -33,7 +35,8 @@ func main() {
 
 	uc := usecase.NewQueueUseCase(repo, hub)
 	masterDataUC := usecase.NewMasterDataUseCase(repo)
-	router := deliveryHttp.NewRouter(uc, masterDataUC, hub)
+	distDir := resolveFrontendDist()
+	router := deliveryHttp.NewRouterWithFrontend(uc, masterDataUC, hub, distDir)
 
 	server := &http.Server{
 		Addr:              ":8080",
@@ -42,8 +45,30 @@ func main() {
 		IdleTimeout:       60 * time.Second,
 	}
 
+	if distDir != "" {
+		log.Printf("🌐 Menyajikan frontend build dari: %s", distDir)
+	} else {
+		log.Println("⚠️ Folder frontend/dist tidak ditemukan; hanya API & WebSocket yang aktif")
+	}
 	log.Println("🚀 Backend Go Berjalan di port :8080 (SQLite WAL Mode + In-Memory Cache Active)")
 	if err := server.ListenAndServe(); err != nil {
 		log.Fatalf("Server berhenti: %v", err)
 	}
+}
+
+func resolveFrontendDist() string {
+	candidates := []string{
+		os.Getenv("FRONTEND_DIST"),
+		filepath.Join("..", "frontend", "dist"),
+		filepath.Join("frontend", "dist"),
+	}
+	for _, dir := range candidates {
+		if dir == "" {
+			continue
+		}
+		if info, err := os.Stat(filepath.Join(dir, "index.html")); err == nil && !info.IsDir() {
+			return dir
+		}
+	}
+	return ""
 }

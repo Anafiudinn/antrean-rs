@@ -5,14 +5,17 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue';
-import KioskView from '@/views/KioskView.vue';
-import DisplayView from '@/views/DisplayView.vue';
-import OfficerView from '@/views/OfficerView.vue';
-import QueueManagementView from '@/views/QueueManagementView.vue';
-import MasterDataView from '@/views/MasterDataView.vue';
-import SettingsView from '@/views/SettingsView.vue';
+import { ref, computed, defineAsyncComponent, onMounted, onUnmounted } from 'vue';
 import { useQueueStore } from '@/stores/queueStore';
+
+const viewComponents = {
+  kiosk: defineAsyncComponent(() => import('@/views/KioskView.vue')),
+  display: defineAsyncComponent(() => import('@/views/DisplayView.vue')),
+  officer: defineAsyncComponent(() => import('@/views/OfficerView.vue')),
+  'queue-management': defineAsyncComponent(() => import('@/views/QueueManagementView.vue')),
+  'master-data': defineAsyncComponent(() => import('@/views/MasterDataView.vue')),
+  settings: defineAsyncComponent(() => import('@/views/SettingsView.vue')),
+};
 
 const queueStore = useQueueStore();
 const viewByPath = {
@@ -25,14 +28,7 @@ const viewByPath = {
 };
 const currentView = ref(viewByPath[window.location.pathname] || 'officer');
 
-const activeComponent = computed(() => {
-  if (currentView.value === 'kiosk') return KioskView;
-  if (currentView.value === 'display') return DisplayView;
-  if (currentView.value === 'queue-management') return QueueManagementView;
-  if (currentView.value === 'master-data') return MasterDataView;
-  if (currentView.value === 'settings') return SettingsView;
-  return OfficerView;
-});
+const activeComponent = computed(() => viewComponents[currentView.value] || viewComponents.officer);
 
 const pathByView = Object.fromEntries(Object.entries(viewByPath).map(([path, view]) => [view, path]));
 
@@ -47,11 +43,28 @@ const handlePopState = () => {
   currentView.value = viewByPath[window.location.pathname] || 'officer';
 };
 
+const handlePageHide = () => {
+  queueStore.disconnectWebSocket();
+};
+
+const handlePageShow = (event) => {
+  if (event.persisted) {
+    queueStore.connectWebSocket();
+  }
+};
+
 // Jalankan koneksi WebSocket terpusat saat aplikasi dimuat
 onMounted(() => {
   queueStore.connectWebSocket();
   window.addEventListener('popstate', handlePopState);
+  window.addEventListener('pagehide', handlePageHide);
+  window.addEventListener('pageshow', handlePageShow);
 });
 
-onUnmounted(() => window.removeEventListener('popstate', handlePopState));
+onUnmounted(() => {
+  queueStore.disconnectWebSocket();
+  window.removeEventListener('popstate', handlePopState);
+  window.removeEventListener('pagehide', handlePageHide);
+  window.removeEventListener('pageshow', handlePageShow);
+});
 </script>

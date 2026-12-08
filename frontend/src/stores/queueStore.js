@@ -24,6 +24,8 @@ export const useQueueStore = defineStore('queue', () => {
   const wsStatus = ref('Disconnected');
 
   let ws = null;
+  let reconnectTimer = null;
+  let manualClose = false;
 
   const setSelectedLoket = (loket) => {
     if (typeof loket !== 'string' || !availableLokets.value.includes(loket)) return;
@@ -79,13 +81,42 @@ export const useQueueStore = defineStore('queue', () => {
     ].sort((left, right) => new Date(left.called_at) - new Date(right.called_at));
   };
 
+  const resolveWebSocketUrl = () => {
+    if (import.meta.env.VITE_WS_URL) {
+      return import.meta.env.VITE_WS_URL;
+    }
+    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const host = window.location.hostname || 'localhost';
+    return `${protocol}//${host}:8080/ws`;
+  };
+
+  const disconnectWebSocket = () => {
+    manualClose = true;
+    if (reconnectTimer) {
+      clearTimeout(reconnectTimer);
+      reconnectTimer = null;
+    }
+    if (ws) {
+      ws.close();
+      ws = null;
+    }
+    wsStatus.value = 'Disconnected';
+  };
+
   const connectWebSocket = () => {
-    ws = new WebSocket('ws://localhost:8080/ws');
+    if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
+      return;
+    }
+    manualClose = false;
+    ws = new WebSocket(resolveWebSocketUrl());
 
     ws.onopen = () => { wsStatus.value = 'Connected'; };
     ws.onclose = () => {
       wsStatus.value = 'Disconnected';
-      setTimeout(connectWebSocket, 3000);
+      ws = null;
+      if (!manualClose) {
+        reconnectTimer = setTimeout(connectWebSocket, 3000);
+      }
     };
 
     ws.onmessage = (event) => {
@@ -135,5 +166,6 @@ export const useQueueStore = defineStore('queue', () => {
     setCalledQueues,
     addCalledQueue,
     connectWebSocket,
+    disconnectWebSocket,
   };
 });

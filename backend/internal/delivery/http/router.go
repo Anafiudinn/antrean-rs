@@ -6,6 +6,9 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"os"
+	"path"
+	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -13,6 +16,10 @@ import (
 )
 
 func NewRouter(useCase domain.QueueUseCase, masterData domain.MasterDataUseCase, hub *Hub) http.Handler {
+	return NewRouterWithFrontend(useCase, masterData, hub, "")
+}
+
+func NewRouterWithFrontend(useCase domain.QueueUseCase, masterData domain.MasterDataUseCase, hub *Hub, distDir string) http.Handler {
 	mux := http.NewServeMux()
 
 	// WebSocket endpoint
@@ -203,7 +210,50 @@ func NewRouter(useCase domain.QueueUseCase, masterData domain.MasterDataUseCase,
 		w.Write([]byte(`{"message":"Endpoint siap"}`))
 	})
 
+	if distDir != "" {
+		mux.Handle("/", spaFileHandler(distDir))
+	}
+
 	return corsMiddleware(mux)
+}
+
+func spaFileHandler(distDir string) http.Handler {
+	cleanDist := filepath.Clean(distDir)
+	indexPath := filepath.Join(cleanDist, "index.html")
+
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			methodNotAllowed(w, "GET, HEAD")
+			return
+		}
+		if strings.HasPrefix(r.URL.Path, "/api/") || r.URL.Path == "/ws" {
+			http.NotFound(w, r)
+			return
+		}
+
+		cleanURLPath := path.Clean("/" + r.URL.Path)
+		relPath := strings.TrimPrefix(cleanURLPath, "/")
+		if relPath != "" && relPath != "." {
+			targetPath := filepath.Join(cleanDist, filepath.FromSlash(relPath))
+			if info, err := os.Stat(targetPath); err == nil && !info.IsDir() {
+				switch {
+				case strings.HasPrefix(cleanURLPath, "/assets/"):
+					w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+				case strings.HasPrefix(cleanURLPath, "/audio/") || cleanURLPath == "/favicon.svg" || cleanURLPath == "/icons.svg":
+					w.Header().Set("Cache-Control", "public, max-age=86400")
+				}
+				http.ServeFile(w, r, targetPath)
+				return
+			}
+			if strings.HasPrefix(cleanURLPath, "/assets/") || path.Ext(cleanURLPath) != "" {
+				http.NotFound(w, r)
+				return
+			}
+		}
+
+		w.Header().Set("Cache-Control", "no-cache")
+		http.ServeFile(w, r, indexPath)
+	})
 }
 
 func handleCategories(useCase domain.MasterDataUseCase, w http.ResponseWriter, r *http.Request) {
@@ -396,7 +446,13 @@ func methodNotAllowed(w http.ResponseWriter, allowed string) {
 
 func corsMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Access-Control-Allow-Origin", "http://localhost:3000")
+		origin := r.Header.Get("Origin")
+		if origin != "" {
+			w.Header().Set("Access-Control-Allow-Origin", origin)
+			w.Header().Set("Vary", "Origin")
+		} else {
+			w.Header().Set("Access-Control-Allow-Origin", "*")
+		}
 		w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
 		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
 

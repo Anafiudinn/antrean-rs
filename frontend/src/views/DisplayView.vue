@@ -39,7 +39,7 @@
         </span>
       </p>
 
-      <section aria-label="Panggilan aktif dan video informasi" class="mx-auto grid w-full max-w-[1120px] gap-4 px-4 pt-6 sm:pt-8 md:min-h-[386px] md:grid-cols-[1.1fr_1fr] md:gap-8 md:pt-10">
+      <section aria-label="Panggilan aktif dan video informasi" class="mx-auto grid w-full max-w-[1220px] gap-4 px-2 pt-6 sm:pt-2 md:min-h-[386px] md:grid-cols-[1fr_1fr] md:gap-8 md:pt-10">
         <article class="relative flex min-h-[300px] flex-col overflow-hidden rounded border border-[#cbdcff] bg-gradient-to-br from-white via-[#f8faff] to-[#edf3ff] p-5 shadow-[0_3px_12px_rgba(70,128,255,.08)] sm:p-6 md:min-h-0 md:p-5">
           <span class="absolute inset-y-0 left-0 w-1 bg-[#4680ff]" aria-hidden="true"></span>
           <div class="inline-flex w-fit items-center gap-2 rounded-full bg-[#e6f9ef] px-3 py-1.5 text-[10px] font-bold tracking-wide text-[#16a05a]">
@@ -108,8 +108,8 @@
         </article>
       </section>
 
-      <section aria-labelledby="recent-title" class="mx-auto mt-7 max-w-[1380px] px-4 sm:mt-9">
-        <div class="mb-4 flex items-center justify-between gap-3">
+      <section aria-labelledby="recent-title" class="mx-auto mt-7 max-w-[1280px] px-4 sm:mt-8">
+        <div class="mb-4 flex items-center justify-between gap-6">
           <h1 id="recent-title" class="text-lg font-bold tracking-tight text-[#202b3c] sm:text-xl">Panggilan terakhir per loket</h1>
           <span class="rounded-full bg-[#e8f0ff] px-3 py-1.5 text-[10px] font-semibold text-[#4680ff] sm:text-[11px]">
             {{ activeDesks.length }} loket aktif
@@ -120,34 +120,73 @@
           <article
             v-for="desk in activeDesks"
             :key="desk.id"
-            :class="recentQueueByDesk.get(desk.name) ? 'border-[#bfd2ff] bg-gradient-to-br from-[#eef4ff] to-[#f8faff]' : 'border-[#e3eaf3] bg-gradient-to-br from-white to-[#f3f6fb]'"
-            class="flex min-h-[116px] min-w-0 flex-col justify-between rounded border p-3.5 shadow-[0_2px_8px_rgba(35,36,67,.035)] sm:min-h-[130px] sm:p-4"
+            :class="[
+              isCallingDesk(desk.name)
+                ? 'border-[#343fc9] bg-gradient-to-br from-[#343fc9] via-[#4169e8] to-[#4d73f5] text-white shadow-[0_8px_20px_rgba(70,128,255,.28)] ring-2 ring-[#4680ff]/30'
+                : recentQueueByDesk.get(desk.name)
+                  ? 'border-[#bfd2ff] bg-gradient-to-br from-[#eef4ff] to-[#f8faff]'
+                  : 'border-[#e3eaf3] bg-gradient-to-br from-white to-[#f3f6fb]',
+            ]"
+            class="flex min-h-[116px] min-w-0 flex-col justify-between rounded border p-3.5 shadow-[0_2px_8px_rgba(35,36,67,.035)] transition-all duration-300 sm:min-h-[130px] sm:p-4"
           >
             <div class="flex items-center gap-2.5">
               <span
-                :class="recentQueueByDesk.get(desk.name) ? 'bg-[#4680ff] text-white' : 'bg-[#e8f0ff] text-[#4680ff]'"
+                :class="[
+                  isCallingDesk(desk.name)
+                    ? 'bg-white text-[#343fc9]'
+                    : recentQueueByDesk.get(desk.name)
+                      ? 'bg-[#4680ff] text-white'
+                      : 'bg-[#e8f0ff] text-[#4680ff]',
+                ]"
                 class="grid h-9 w-9 shrink-0 place-items-center rounded text-xs font-bold"
               >
                 {{ desk.number }}
               </span>
               <div class="min-w-0">
-                <p class="truncate text-sm font-semibold text-[#202b3c]">{{ desk.name }}</p>
                 <p
-                  :class="recentQueueByDesk.get(desk.name) ? 'text-[#16a05a]' : 'text-[#748195]'"
-                  class="mt-1 text-[11px]"
+                  :class="isCallingDesk(desk.name) ? 'text-white' : 'text-[#202b3c]'"
+                  class="truncate text-sm font-semibold"
                 >
-                  {{ recentQueueByDesk.get(desk.name) ? 'Terakhir dipanggil' : 'Menunggu panggilan' }}
+                  {{ desk.name }}
+                </p>
+                <p
+                  :class="[
+                    isCallingDesk(desk.name)
+                      ? 'font-semibold text-[#a7f3d0]'
+                      : recentQueueByDesk.get(desk.name)
+                        ? 'text-[#16a05a]'
+                        : 'text-[#748195]',
+                  ]"
+                  class="mt-1 flex items-center gap-1.5 text-[11px]"
+                >
+                  <span
+                    v-if="isCallingDesk(desk.name)"
+                    class="inline-block h-2 w-2 shrink-0 animate-pulse rounded-full bg-[#2ed06f]"
+                    aria-hidden="true"
+                  ></span>
+                  <span>
+                    {{ isCallingDesk(desk.name) ? 'Sedang dipanggil' : recentQueueByDesk.get(desk.name) ? 'Terakhir dipanggil' : 'Menunggu panggilan' }}
+                  </span>
                 </p>
               </div>
             </div>
             <div class="flex items-end justify-between gap-2">
               <p
-                :class="recentQueueByDesk.get(desk.name) ? 'text-[#4680ff]' : 'text-[#9aa6b5]'"
+                :class="[
+                  isCallingDesk(desk.name)
+                    ? 'text-white'
+                    : recentQueueByDesk.get(desk.name)
+                      ? 'text-[#4680ff]'
+                      : 'text-[#9aa6b5]',
+                ]"
                 class="truncate text-2xl font-bold leading-none tracking-tight sm:text-[26px]"
               >
-                {{ recentQueueByDesk.get(desk.name)?.queue_number || '—' }}
+                {{ (isCallingDesk(desk.name) ? queueStore.currentQueue : null) || recentQueueByDesk.get(desk.name)?.queue_number || '—' }}
               </p>
-              <p class="shrink-0 text-[10px] tabular-nums text-[#748195]">
+              <p
+                :class="isCallingDesk(desk.name) ? 'text-white/80' : 'text-[#748195]'"
+                class="shrink-0 text-[10px] tabular-nums"
+              >
                 {{ formatCallTime(recentQueueByDesk.get(desk.name)?.called_at) }}
               </p>
             </div>
@@ -216,6 +255,8 @@ const displayTime = computed(() => new Intl.DateTimeFormat('id-ID', {
 const videoUrl = computed(() => videoId.value
   ? `https://www.youtube-nocookie.com/embed/${videoId.value}?autoplay=1&mute=1&controls=0&disablekb=1&fs=0&iv_load_policy=3&loop=1&playlist=${videoId.value}&playsinline=1&rel=0`
   : '');
+
+const isCallingDesk = (deskName) => Boolean(queueStore.currentQueue && queueStore.currentLoket === deskName);
 
 const recentQueueByDesk = computed(() => {
   const queues = new Map();

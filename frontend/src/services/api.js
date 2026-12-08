@@ -1,14 +1,23 @@
 import axios from 'axios';
 
+const resolveBackendApiUrl = () => {
+  if (import.meta.env.VITE_API_BASE_URL) {
+    return import.meta.env.VITE_API_BASE_URL;
+  }
+  const protocol = window.location.protocol === 'https:' ? 'https:' : 'http:';
+  const host = window.location.hostname || 'localhost';
+  return `${protocol}//${host}:8080/api`;
+};
+
 const api = axios.create({
-  baseURL: 'http://localhost:8080/api',
+  baseURL: resolveBackendApiUrl(),
   headers: {
     'Content-Type': 'application/json',
   },
 });
 
 const printAgent = axios.create({
-  baseURL: 'http://localhost:8081',
+  baseURL: import.meta.env.VITE_PRINT_AGENT_URL || 'http://localhost:8081',
   timeout: 1500,
   headers: {
     'Content-Type': 'application/json',

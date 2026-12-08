@@ -25,10 +25,10 @@
         </div>
 
         <div class="grid gap-2">
-          <button class="inline-flex min-h-11 items-center justify-center gap-2 rounded bg-[#4680ff] px-4 py-2.5 text-xs font-semibold text-white shadow-[0_3px_8px_rgba(70,128,255,.28)] transition hover:bg-[#3a6fe0] disabled:cursor-not-allowed disabled:opacity-50" :disabled="!eligibleRows.length || busy" @click="callNext">
-            {{ busy ? 'Memproses...' : 'Panggil Berikutnya' }} <span aria-hidden="true">→</span>
+          <button class="inline-flex min-h-11 items-center justify-center gap-2 rounded bg-[#4680ff] px-4 py-2.5 text-xs font-semibold text-white shadow-[0_3px_8px_rgba(70,128,255,.28)] transition hover:bg-[#3a6fe0] disabled:cursor-not-allowed disabled:opacity-50" :disabled="!eligibleRows.length || busy || callingLocked" @click="callNext">
+            {{ busy ? 'Memproses...' : callingLocked ? 'Menunggu panggilan selesai...' : 'Panggil Berikutnya' }} <span aria-hidden="true">→</span>
           </button>
-          <button class="inline-flex min-h-11 items-center justify-center gap-2 rounded border border-[#eef1f5] bg-white px-3 py-2.5 text-xs font-semibold text-[#202b3c] transition hover:bg-[#f8f7fc] disabled:cursor-not-allowed disabled:opacity-50" :disabled="!selectedCurrentQueue || busy" @click="recall(selectedCurrentQueue)"><svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg> Panggil Ulang</button>
+          <button class="inline-flex min-h-11 items-center justify-center gap-2 rounded border border-[#eef1f5] bg-white px-3 py-2.5 text-xs font-semibold text-[#202b3c] transition hover:bg-[#f8f7fc] disabled:cursor-not-allowed disabled:opacity-50" :disabled="!selectedCurrentQueue || busy || callingLocked" @click="recall(selectedCurrentQueue)"><svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg> {{ callingLocked ? 'Sedang memanggil...' : 'Panggil Ulang' }}</button>
         </div>
       </section>
 
@@ -55,8 +55,8 @@
                 <td class="px-4 py-3.5"><span :class="queue.status === 'called' ? 'bg-[#e6f9ef] text-[#16a05a]' : 'bg-[#fff3e5] text-[#b45309]'" class="inline-flex rounded-full px-3 py-1 text-[10px] font-semibold">{{ queue.status === 'called' ? 'Dipanggil' : 'Menunggu' }}</span></td>
                 <td class="px-4 py-3 text-center">
                   <div class="flex justify-center gap-1">
-                    <button class="grid h-9 w-9 place-items-center rounded bg-[#e8f0ff] text-[#4680ff] transition hover:bg-[#d6e4ff] disabled:cursor-not-allowed disabled:opacity-40" :disabled="busy || queue.status !== 'waiting'" :aria-label="`Panggil antrean ${queue.queue_number}`" :title="`Panggil antrean ${queue.queue_number}`" @click="callQueue(queue)"><svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></button>
-                    <button class="grid h-9 w-9 place-items-center rounded border border-[#eef1f5] text-[#526174] transition hover:bg-[#f8f7fc] disabled:cursor-not-allowed disabled:opacity-40" :disabled="busy || queue.status !== 'called'" :aria-label="`Panggil ulang antrean ${queue.queue_number}`" :title="`Panggil ulang antrean ${queue.queue_number}`" @click="recall(queue)"><svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5"/><path d="M20 12a8 8 0 1 0 2 5"/></svg></button>
+                    <button class="grid h-9 w-9 place-items-center rounded bg-[#e8f0ff] text-[#4680ff] transition hover:bg-[#d6e4ff] disabled:cursor-not-allowed disabled:opacity-40" :disabled="busy || callingLocked || queue.status !== 'waiting'" :aria-label="`Panggil antrean ${queue.queue_number}`" :title="`Panggil antrean ${queue.queue_number}`" @click="callQueue(queue)"><svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></button>
+                    <button class="grid h-9 w-9 place-items-center rounded border border-[#eef1f5] text-[#526174] transition hover:bg-[#f8f7fc] disabled:cursor-not-allowed disabled:opacity-40" :disabled="busy || callingLocked || queue.status !== 'called'" :aria-label="`Panggil ulang antrean ${queue.queue_number}`" :title="`Panggil ulang antrean ${queue.queue_number}`" @click="recall(queue)"><svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5"/><path d="M20 12a8 8 0 1 0 2 5"/></svg></button>
                     <button class="grid h-9 w-9 place-items-center rounded bg-[#e6f9ef] text-[#16a05a] transition hover:bg-[#dff2e9] disabled:cursor-not-allowed disabled:opacity-40" :disabled="busy || queue.status !== 'called'" :aria-label="`Selesaikan antrean ${queue.queue_number}`" :title="`Selesaikan antrean ${queue.queue_number}`" @click="completeQueue(queue)"><svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></button>
                   </div>
                 </td>
@@ -124,7 +124,20 @@ watch([searchQueue, statusFilter, serviceFilter, pageSize], () => { currentPage.
 const todayLabel = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' }).format(new Date());
 const loading = ref(false);
 const busy = ref(false);
+const callingLocked = ref(false);
 const errorMessage = ref('');
+let callCooldownTimer = null;
+
+const waitMs = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const startCallCooldown = (ms = 4000) => {
+  callingLocked.value = true;
+  if (callCooldownTimer) clearTimeout(callCooldownTimer);
+  callCooldownTimer = setTimeout(() => {
+    callingLocked.value = false;
+    callCooldownTimer = null;
+  }, ms);
+};
 
 const errorText = (error) => {
   const response = error.response?.data;
@@ -174,7 +187,7 @@ const loadQueues = async () => {
 };
 
 const callQueue = async (queue) => {
-  if (!queue?.id || busy.value) return;
+  if (!queue?.id || busy.value || callingLocked.value) return;
   if (!selectedDesk.value?.category_ids.includes(queue.category_id)) {
     errorMessage.value = `Antrean ini bukan layanan yang ditangani ${queueStore.selectedLoket}.`;
     return;
@@ -190,6 +203,7 @@ const callQueue = async (queue) => {
       loket_number: queueStore.selectedLoket,
       called_at: new Date().toISOString(),
     });
+    startCallCooldown();
   } catch (error) {
     errorMessage.value = errorText(error);
   } finally {
@@ -198,7 +212,7 @@ const callQueue = async (queue) => {
 };
 
 const callNext = async () => {
-  if (busy.value || !eligibleRows.value.length) return;
+  if (busy.value || callingLocked.value || !eligibleRows.value.length) return;
   busy.value = true;
   errorMessage.value = '';
   try {
@@ -210,6 +224,7 @@ const callNext = async () => {
       ...queue,
       loket_number: queue.loket_number || queueStore.selectedLoket,
     });
+    startCallCooldown();
   } catch (error) {
     errorMessage.value = errorText(error);
   } finally {
@@ -217,9 +232,17 @@ const callNext = async () => {
   }
 };
 
-const recall = (queue) => {
-  if (!queue?.queue_number) return;
-  announceQueue(queue.queue_number, queue.loket_number || queueStore.selectedLoket);
+const recall = async (queue) => {
+  if (!queue?.queue_number || busy.value || callingLocked.value) return;
+  callingLocked.value = true;
+  try {
+    await Promise.all([
+      announceQueue(queue.queue_number, queue.loket_number || queueStore.selectedLoket),
+      waitMs(3500),
+    ]);
+  } finally {
+    callingLocked.value = false;
+  }
 };
 
 const completeQueue = async (queue) => {
@@ -249,5 +272,8 @@ onMounted(() => {
   loadQueues();
   window.addEventListener('keydown', keyHandler);
 });
-onUnmounted(() => window.removeEventListener('keydown', keyHandler));
+onUnmounted(() => {
+  if (callCooldownTimer) clearTimeout(callCooldownTimer);
+  window.removeEventListener('keydown', keyHandler);
+});
 </script>

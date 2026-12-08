@@ -7,6 +7,9 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -289,6 +292,67 @@ func TestConcurrentCallNextClaimsDifferentQueuesForOverlappingDesks(t *testing.T
 	}
 	if previousQueue.Status != "completed" {
 		t.Fatalf("previous queue status = %q, want completed after call-next", previousQueue.Status)
+	}
+}
+
+func TestFrontendDistServing(t *testing.T) {
+	distDir := t.TempDir()
+	assetsDir := filepath.Join(distDir, "assets")
+	if err := os.MkdirAll(assetsDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(distDir, "index.html"), []byte("<!doctype html><html><body>SPA</body></html>"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(assetsDir, "app.js"), []byte("console.log('ok');"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	db, err := sql.Open("sqlite", ":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	db.SetMaxOpenConns(1)
+
+	repo := repository.NewSqliteQueueRepo(db)
+	hub := deliveryHttp.NewHub()
+	go hub.Run()
+	handler := deliveryHttp.NewRouterWithFrontend(usecase.NewQueueUseCase(repo, hub), usecase.NewMasterDataUseCase(repo), hub, distDir)
+
+	// SPA routes return index.html
+	for _, route := range []string{"/", "/display", "/petugas/antrean"} {
+		res := httptest.NewRecorder()
+		handler.ServeHTTP(res, httptest.NewRequest(http.MethodGet, route, nil))
+		if res.Code != http.StatusOK || !strings.Contains(res.Body.String(), "SPA") {
+			t.Fatalf("GET %s = %d %q, want 200 SPA", route, res.Code, res.Body.String())
+		}
+		if got := res.Header().Get("Cache-Control"); got != "no-cache" {
+			t.Fatalf("GET %s Cache-Control = %q, want no-cache", route, got)
+		}
+	}
+
+	// Hashed assets return immutable cache header
+	assetRes := httptest.NewRecorder()
+	handler.ServeHTTP(assetRes, httptest.NewRequest(http.MethodGet, "/assets/app.js", nil))
+	if assetRes.Code != http.StatusOK || !strings.Contains(assetRes.Body.String(), "console.log") {
+		t.Fatalf("GET /assets/app.js = %d %q", assetRes.Code, assetRes.Body.String())
+	}
+	if got := assetRes.Header().Get("Cache-Control"); got != "public, max-age=31536000, immutable" {
+		t.Fatalf("GET /assets/app.js Cache-Control = %q", got)
+	}
+
+	// Missing asset returns 404 (not index.html)
+	missingRes := httptest.NewRecorder()
+	handler.ServeHTTP(missingRes, httptest.NewRequest(http.MethodGet, "/assets/missing.js", nil))
+	if missingRes.Code != http.StatusNotFound {
+		t.Fatalf("GET /assets/missing.js = %d, want 404", missingRes.Code)
+	}
+
+	// API routes still work
+	apiRes := requestJSON(t, handler, http.MethodGet, "/api/settings", nil)
+	if apiRes.Code != http.StatusOK {
+		t.Fatalf("GET /api/settings = %d, want 200", apiRes.Code)
 	}
 }
 

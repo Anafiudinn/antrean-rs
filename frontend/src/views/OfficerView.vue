@@ -83,8 +83,8 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue';
-import VueApexCharts from 'vue3-apexcharts';
+import { computed, defineAsyncComponent, ref } from 'vue';
+const VueApexCharts = defineAsyncComponent(() => import('vue3-apexcharts'));
 import { useQueueStore } from '@/stores/queueStore';
 import AdminLayout from '@/layouts/AdminLayout.vue';
 import StatTile from '@/components/admin/StatTile.vue';
