@@ -175,6 +175,26 @@ func NewRouter(useCase domain.QueueUseCase, masterData domain.MasterDataUseCase,
 	mux.HandleFunc("/api/vouchers/", func(w http.ResponseWriter, r *http.Request) {
 		handleVouchers(masterData, w, r)
 	})
+	mux.HandleFunc("/api/settings", func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodGet:
+			settings, err := masterData.GetSettings()
+			writeResult(w, settings, err, http.StatusOK)
+		case http.MethodPut:
+			var settings domain.SystemSettings
+			if err := decodeBody(r, &settings); err != nil {
+				writeAPIError(w, http.StatusBadRequest, err.Error())
+				return
+			}
+			if err := masterData.SaveSettings(&settings); err != nil {
+				writeMasterDataError(w, err)
+				return
+			}
+			writeJSON(w, http.StatusOK, settings)
+		default:
+			methodNotAllowed(w, "GET, PUT")
+		}
+	})
 
 	// Endpoint tambahan untuk dummy seeder kategori pertama kali jika diperlukan
 	mux.HandleFunc("/api/categories/seed", func(w http.ResponseWriter, r *http.Request) {

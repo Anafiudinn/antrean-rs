@@ -64,6 +64,11 @@ func (r *sqliteQueueRepo) initTable() {
 		created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
 		FOREIGN KEY (category_id) REFERENCES categories(id)
 	);
+
+	CREATE TABLE IF NOT EXISTS settings (
+		id INTEGER PRIMARY KEY CHECK (id = 1),
+		config TEXT NOT NULL
+	);
 	`
 	if _, err := r.db.Exec(query); err != nil {
 		panic("Gagal menginisialisasi tabel database: " + err.Error())
@@ -71,8 +76,14 @@ func (r *sqliteQueueRepo) initTable() {
 	if err := r.ensureCategoryQuotaColumn(); err != nil {
 		panic("Gagal memperbarui skema kategori: " + err.Error())
 	}
-
 	_, err := r.db.Exec(`
+		INSERT OR IGNORE INTO settings (id, config) VALUES (1, ?)
+	`, `{"name":"RSUD Sehat Central","address":"Jl. Kesehatan No. 1, Jakarta","video":"","running":"Selamat datang di RSUD Sehat Central","template":"Nomor antrean {nomor}, silakan menuju ke {loket}","rate":1,"pitch":1,"header":"RSUD SEHAT CENTRAL","footer":"Terima kasih, semoga lekas sembuh.","open":"07:00","close":"16:00","reset":true}`)
+	if err != nil {
+		panic("Gagal menyiapkan pengaturan default: " + err.Error())
+	}
+
+	_, err = r.db.Exec(`
 		INSERT INTO categories (name, prefix)
 		SELECT 'Pasien Umum', 'A'
 		WHERE NOT EXISTS (SELECT 1 FROM categories WHERE id = 1);

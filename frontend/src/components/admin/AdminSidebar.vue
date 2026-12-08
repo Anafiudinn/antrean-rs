@@ -5,7 +5,7 @@
       <span class="grid h-9 w-9 place-items-center rounded-lg bg-[#4680ff] text-white" aria-hidden="true">
         <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>
       </span>
-      <span class="text-[17px] font-semibold text-white">RS Antrean</span>
+      <span class="text-[17px] font-semibold text-white">Admin Panel</span>
       <button class="ml-auto text-2xl leading-none text-[#c5cdd8] lg:hidden" aria-label="Tutup menu" @click="$emit('close')">×</button>
     </div>
 
@@ -48,5 +48,9 @@ const groups = [
     { label: 'Master Data', path: '/petugas/master-data', icon: 'M4 4h7v7H4zM14 4h6v7h-6zM4 14h7v6H4zM14 14h6v6h-6z' },
     { label: 'Pengaturan', path: '/petugas/pengaturan', icon: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12l2 1-2 3-2-.8-1.5.9-.4 2h-3l-.4-2-1.5-.9-2 .8-2-3 2-1v-2l-2-1 2-3 2 .8 1.5-.9.4-2h3l.4 2 1.5.9 2-.8 2 3-2 1z' },
   ] },
-];
+  {title: 'form publik', items: [
+    {label: 'Form Pendaftaran', path: '/kiosk', icon: 'M4 12a8 8 0 1 1 0 16 8 8 0 0 1 0-16zM8 10a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM8 12c0-1.1.9-2 2-2s2 .9 2 2- .9 2-2 2-2-.9-2-2z' },
+    {label: 'Display Tv', path: '/display', icon: 'M21 11.5a8.38 8.38 0 0 0-.9-3.18M21 11.5a8.38 8.38 0 0 1-.9 3.18M3 11.5a8.38 8.38 0 0 0 .9 3.18M3 11.5a8.38 8.38 0 0 1 .9-3.18M11 20.5a8.38 8.38 0 0 0 2 0m-2-3.5a2.5 2.5 0 0 1 2.5 2.5 2.5 2.5 0 0 1-2.5 2.5 2.5 2.5 0 0 1-2.5-2.5 2.5 2.5 0 0 1 2.5-2.5zM5 18.39a9.22 9.22 0 0 1 0-6.78M19 18.39a9.22 9.22 0 0 0 0-6.78'},
+  ]},
+];  
 </script>

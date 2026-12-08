@@ -59,6 +59,28 @@ func TestMasterDataAndQueueRoutes(t *testing.T) {
 		t.Fatalf("GET /api/queues status = %d, want %d: %s", response.Code, http.StatusOK, response.Body.String())
 	}
 
+	settingsResponse := requestJSON(t, handler, http.MethodGet, "/api/settings", nil)
+	if settingsResponse.Code != http.StatusOK {
+		t.Fatalf("GET /api/settings status = %d, want %d: %s", settingsResponse.Code, http.StatusOK, settingsResponse.Body.String())
+	}
+	settings := domain.SystemSettings{
+		Name: "RSUD Contoh", Address: "Jl. Contoh", Video: "https://youtu.be/abcdefghijk",
+		Running: "Selamat datang", Template: "Antrean {nomor}", Rate: 1.2, Pitch: 0.9,
+		Header: "RSUD CONTOH", Footer: "Terima kasih", Open: "08:00", Close: "17:00", Reset: false,
+	}
+	saveSettingsResponse := requestJSON(t, handler, http.MethodPut, "/api/settings", settings)
+	if saveSettingsResponse.Code != http.StatusOK {
+		t.Fatalf("PUT /api/settings status = %d, want %d: %s", saveSettingsResponse.Code, http.StatusOK, saveSettingsResponse.Body.String())
+	}
+	settingsResponse = requestJSON(t, handler, http.MethodGet, "/api/settings", nil)
+	var savedSettings domain.SystemSettings
+	if err := json.Unmarshal(settingsResponse.Body.Bytes(), &savedSettings); err != nil {
+		t.Fatal(err)
+	}
+	if savedSettings.Name != settings.Name || savedSettings.Video != settings.Video || savedSettings.Running != settings.Running || savedSettings.Reset != settings.Reset {
+		t.Fatalf("saved settings = %+v, want %+v", savedSettings, settings)
+	}
+
 	categoryResponse := requestJSON(t, handler, http.MethodPost, "/api/categories", map[string]interface{}{
 		"name": "Pemeriksaan Gigi", "prefix": "G", "daily_quota": 60, "is_active": true,
 	})

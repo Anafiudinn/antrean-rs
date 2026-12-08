@@ -38,7 +38,6 @@
           <p v-else class="px-4 py-4 text-xs text-[#748195]">Antrean baru akan muncul di sini.</p>
         </section>
       </div>
-      <span class="grid h-9 w-9 place-items-center rounded-full bg-[#4680ff] text-xs font-bold text-white" title="Petugas">P</span>
     </div>
   </header>
 </template>

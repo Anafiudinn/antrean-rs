@@ -2,10 +2,35 @@ package repository
 
 import (
 	"database/sql"
+	"encoding/json"
 	"errors"
 
 	"antrean-rs/internal/domain"
 )
+
+func (r *sqliteQueueRepo) GetSettings() (*domain.SystemSettings, error) {
+	var config string
+	if err := r.db.QueryRow(`SELECT config FROM settings WHERE id = 1`).Scan(&config); err != nil {
+		return nil, err
+	}
+	var settings domain.SystemSettings
+	if err := json.Unmarshal([]byte(config), &settings); err != nil {
+		return nil, err
+	}
+	return &settings, nil
+}
+
+func (r *sqliteQueueRepo) SaveSettings(settings *domain.SystemSettings) error {
+	config, err := json.Marshal(settings)
+	if err != nil {
+		return err
+	}
+	_, err = r.db.Exec(
+		`INSERT INTO settings (id, config) VALUES (1, ?) ON CONFLICT(id) DO UPDATE SET config = excluded.config`,
+		string(config),
+	)
+	return err
+}
 
 func (r *sqliteQueueRepo) ListCategories(activeOnly bool) ([]*domain.Category, error) {
 	query := `SELECT id, name, prefix, daily_quota, is_active FROM categories`

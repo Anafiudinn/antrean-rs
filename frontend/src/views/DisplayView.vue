@@ -1,148 +1,176 @@
 <template>
-  <main class="flex min-h-screen flex-col bg-[#eef2ff] text-[#202b3c]">
-    <header class="mx-3 mt-3 grid min-h-14 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl bg-gradient-to-r from-[#1e3a8a] to-[#1d4ed8] px-3 py-2 text-white shadow-[0_8px_18px_rgba(30,58,138,.22)] sm:mx-4 sm:px-5 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
-      <div class="flex min-w-0 items-center gap-2.5">
-        <span class="grid h-9 w-9 shrink-0 place-items-center rounded bg-white/15 text-white" aria-hidden="true">
-          <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V8l8-5 8 5v12H4Z"/><path d="M9 20v-6h6v6M12 7v4m-2-2h4"/></svg>
+  <main class="min-h-screen bg-[#f1f4fb] text-[#202b3c]">
+    <header class="flex min-h-[58px] flex-wrap items-center justify-between gap-x-4 gap-y-2 bg-[#343fc9] px-4 py-2 text-white sm:px-7 lg:px-8">
+      <div class="flex min-w-0 items-center gap-3">
+        <span class="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#4d73f5] text-white shadow-[0_3px_8px_rgba(15,23,80,.2)]" aria-hidden="true">
+          <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
         </span>
         <div class="min-w-0">
-          <p class="truncate text-xs font-bold tracking-tight sm:text-sm">RSUD SEHAT CENTRAL</p>
-          <p class="mt-0.5 truncate text-[10px] text-white/70 sm:text-[11px]">Informasi antrean pasien</p>
+          <p class="truncate text-sm font-bold tracking-tight text-white sm:text-base">{{ displaySettings.name }}</p>
+          <p class="mt-0.5 truncate text-[11px] text-white/75 sm:text-xs">{{ displaySettings.address || 'Informasi antrean pasien' }}</p>
         </div>
       </div>
-
-      <span class="hidden items-center gap-2 text-[10px] font-medium text-white/80 lg:flex">
-        <span class="h-2 w-2 rounded-full" :class="queueStore.wsStatus === 'Connected' ? 'bg-[#2ed06f]' : 'bg-[#fbbf24]'"></span>
-        {{ queueStore.wsStatus === 'Connected' ? 'SISTEM AKTIF' : 'MENYAMBUNGKAN' }}
-      </span>
-
-      <div class="col-start-2 flex items-center justify-end gap-2 sm:gap-3 lg:col-start-3">
-        <button
-          type="button"
-          class="inline-flex h-9 w-9 items-center justify-center rounded border border-white/20 text-white transition hover:bg-white/10 sm:w-auto sm:px-3"
-          :aria-label="audioEnabled ? 'Suara aktif' : 'Aktifkan suara'"
-          @click="enableAudio"
-        >
+      <div class="flex shrink-0 items-center gap-3 sm:gap-5">
+        <button type="button" class="grid h-9 w-9 place-items-center rounded border border-white/20 text-white transition hover:bg-white/10 sm:w-auto sm:px-3" :aria-label="audioEnabled ? 'Suara aktif' : 'Aktifkan suara'" @click="enableAudio">
           <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>
           <span class="ml-2 hidden text-[10px] font-semibold sm:inline">{{ audioEnabled ? 'Suara aktif' : 'Aktifkan suara' }}</span>
         </button>
         <div class="text-right">
-          <p class="hidden text-[9px] uppercase tracking-wide text-white/70 sm:block">{{ displayDate }}</p>
-          <p class="text-xs font-bold tabular-nums sm:text-base">{{ displayTime }} WIB</p>
+          <p class="hidden text-[9px] uppercase tracking-wide text-white/75 sm:block">{{ displayDate }}</p>
+          <p class="text-sm font-bold tabular-nums sm:text-base">{{ displayTime }} WIB</p>
         </div>
-        <span :class="queueStore.wsStatus === 'Connected' ? 'bg-[#2ed06f]' : 'bg-[#fbbf24]'" class="hidden h-2.5 w-2.5 rounded-full lg:block" :title="queueStore.wsStatus"></span>
+        <span :class="queueStore.wsStatus === 'Connected' ? 'bg-[#e6f9ef] text-[#16a05a]' : 'bg-[#fff4dd] text-[#b45309]'" class="inline-flex min-w-[64px] items-center justify-center gap-2 rounded-full px-3 py-1.5 text-[10px] font-bold sm:min-w-[84px] sm:text-[11px]">
+          <span class="h-2 w-2 rounded-full" :class="queueStore.wsStatus === 'Connected' ? 'bg-[#2ed06f]' : 'bg-[#e9a23b]'"></span>
+          {{ queueStore.wsStatus === 'Connected' ? 'LIVE' : 'OFFLINE' }}
+        </span>
       </div>
     </header>
 
-    <div class="mx-auto grid w-full max-w-[1500px] flex-1 grid-cols-1 content-start gap-4 px-4 py-4 sm:px-6 lg:min-h-[calc(100vh-160px)] lg:grid-cols-[minmax(0,.92fr)_minmax(0,1fr)] lg:content-stretch">
-      <p v-if="displayError" role="alert" class="rounded border border-[#fecdca] bg-white px-4 py-3 text-sm text-[#b42318] lg:col-span-2">
+    <div v-if="displaySettings.running" class="overflow-hidden border-b border-[#dce4ff] bg-[#eef2ff] py-2">
+      <p class="display-ticker w-max whitespace-nowrap px-4 text-xs font-medium text-[#343fc9] sm:text-sm">
+        {{ displaySettings.running }}
+      </p>
+    </div>
+
+    <div class="w-full pb-6">
+      <p v-if="displayError" role="alert" class="mx-auto mb-4 mt-4 max-w-[1380px] px-4">
+        <span class="block rounded border border-[#fecdca] bg-white px-4 py-2.5 text-sm text-[#b42318]">
         {{ displayError }}
+        </span>
       </p>
 
-      <section aria-label="Panggilan aktif dan video informasi" class="flex min-w-0 flex-col gap-4 lg:min-h-0">
-        <article class="flex min-h-[230px] flex-col rounded-lg border border-[#dbe3f0] bg-white p-4 shadow-[0_3px_12px_rgba(20,40,90,.06)] sm:min-h-[250px] sm:p-5">
-          <div class="flex items-center justify-between gap-3">
-            <div class="flex items-center gap-2">
-              <span class="grid h-8 w-8 place-items-center rounded bg-[#eef2ff] text-[#4f46e5]" aria-hidden="true">
-                <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16v12H4z"/><path d="M8 10h8m-8 4h5"/></svg>
-              </span>
-              <p class="text-[10px] font-bold uppercase tracking-wide text-[#667085]">Nomor antrean</p>
-            </div>
-            <span :class="queueStore.currentQueue ? 'bg-[#eef2ff] text-[#4f46e5]' : 'bg-[#f2f4f7] text-[#667085]'" class="rounded-full px-3 py-1 text-[10px] font-bold">
-              {{ queueStore.currentQueue ? 'Aktif' : 'Menunggu' }}
-            </span>
+      <section aria-label="Panggilan aktif dan video informasi" class="mx-auto grid w-full max-w-[1120px] gap-4 px-4 pt-6 sm:pt-8 md:min-h-[386px] md:grid-cols-[1.1fr_1fr] md:gap-8 md:pt-10">
+        <article class="relative flex min-h-[300px] flex-col overflow-hidden rounded border border-[#cbdcff] bg-gradient-to-br from-white via-[#f8faff] to-[#edf3ff] p-5 shadow-[0_3px_12px_rgba(70,128,255,.08)] sm:p-6 md:min-h-0 md:p-5">
+          <span class="absolute inset-y-0 left-0 w-1 bg-[#4680ff]" aria-hidden="true"></span>
+          <div class="inline-flex w-fit items-center gap-2 rounded-full bg-[#e6f9ef] px-3 py-1.5 text-[10px] font-bold tracking-wide text-[#16a05a]">
+            <span class="h-2 w-2 rounded-full" :class="queueStore.currentQueue ? 'bg-[#2ed06f]' : 'bg-[#a6b0bd]'"></span>
+            {{ queueStore.currentQueue ? 'SEDANG DIPANGGIL' : 'MENUNGGU PANGGILAN' }}
           </div>
 
-          <div class="flex flex-1 flex-col justify-center">
-            <p class="text-xs font-semibold text-[#667085]">Dipanggil sekarang</p>
-            <p class="mt-1 overflow-hidden text-ellipsis whitespace-nowrap text-[clamp(3.75rem,8vw,4.75rem)] font-extrabold leading-none tracking-[-.055em] text-[#312e81]">
-              {{ queueStore.currentQueue || '—' }}
+          <div class="mt-3 flex flex-1 flex-col items-center justify-center text-center">
+            <p class="text-sm font-medium text-[#748195] sm:text-base">Nomor antrean Anda</p>
+            <p class="mt-4 max-w-full overflow-hidden text-ellipsis whitespace-nowrap text-[clamp(4rem,7vw,5.5rem)] font-extrabold leading-none tracking-[-.055em] text-[#4680ff]">
+              {{ queueStore.currentQueue || '---' }}
             </p>
           </div>
 
-          <div class="flex items-center gap-3 rounded-lg border border-[#e4e7ec] bg-[#f8fafc] p-3">
-            <span class="grid h-9 w-9 shrink-0 place-items-center rounded bg-[#eef2ff] text-[#4f46e5]" aria-hidden="true">
-              <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
-            </span>
+          <div class="mt-auto flex items-center justify-between gap-4 rounded-xl border border-[#e4eaf5] bg-[#f4f7fc] px-4 py-3.5 sm:px-5 sm:py-4">
             <div class="min-w-0">
-              <p class="text-[11px] font-semibold text-[#667085]">Tujuan</p>
-              <p class="truncate text-base font-bold leading-tight text-[#202b3c] sm:text-lg">Menuju {{ queueStore.currentLoket || 'Loket' }}</p>
+              <p class="text-sm font-medium text-[#748195] sm:text-base">Silakan menuju</p>
+              <p class="mt-1 truncate text-2xl font-bold leading-tight text-[#202b3c] sm:text-[30px]">
+                {{ queueStore.currentLoket || 'Loket' }}
+              </p>
             </div>
+            <span class="grid h-12 w-12 shrink-0 place-items-center rounded-lg bg-[#4680ff] text-white shadow-[0_3px_8px_rgba(70,128,255,.2)] sm:h-[52px] sm:w-[52px]" aria-hidden="true">
+              <svg viewBox="0 0 24 24" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M5 12h14m-6-6 6 6-6 6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </span>
           </div>
         </article>
 
-        <article class="min-h-[220px] flex-1 overflow-hidden rounded-lg bg-[#111827] shadow-[0_3px_12px_rgba(20,40,90,.1)]">
-          <div class="relative aspect-video w-full">
-            <iframe
-              v-if="videoId"
-              :src="videoUrl"
-              class="absolute inset-0 h-full w-full border-0"
-              title="Video informasi rumah sakit"
-              loading="lazy"
-              referrerpolicy="strict-origin-when-cross-origin"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-              allowfullscreen
-            ></iframe>
-            <div v-else class="absolute inset-0 flex flex-col justify-between p-4 text-white sm:p-5">
-              <p class="text-[10px] font-semibold uppercase tracking-wide text-white/70">Informasi & layanan rumah sakit</p>
-              <span class="grid h-12 w-12 place-items-center self-center rounded-xl bg-white/10 text-[#c7d2fe]">
-                <svg viewBox="0 0 24 24" class="ml-0.5 h-6 w-6" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5-11-6.5Z"/></svg>
-              </span>
-              <div class="flex items-center gap-3 text-[10px] text-white/65">
-                <span aria-hidden="true">▶</span><span>Video informasi</span><span class="ml-auto">YouTube</span>
+        <article class="min-h-[300px] min-w-0 overflow-hidden rounded border border-[#dbe3ef] bg-white shadow-[0_3px_12px_rgba(35,36,67,.04)] md:min-h-0">
+          <div class="flex h-11 items-center border-b border-[#e4e9f2] bg-gradient-to-r from-[#f7f9ff] to-[#edf3ff] px-4">
+            <p class="text-[10px] font-bold uppercase tracking-wide text-[#748195]">MEDIA RUMAH SAKIT</p>
+          </div>
+
+          <div class="w-full overflow-hidden bg-[#111827]">
+            <div class="relative aspect-video">
+              <iframe
+                v-if="videoId && videoReady"
+                :src="videoUrl"
+                class="pointer-events-none absolute inset-0 h-full w-full select-none border-0"
+                title="Video informasi rumah sakit"
+                loading="lazy"
+                referrerpolicy="strict-origin-when-cross-origin"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              ></iframe>
+              <div v-else-if="videoId" class="absolute inset-0 flex items-center justify-center p-4 text-center text-white/75">
+                <p class="text-xs font-medium">Memuat video informasi...</p>
+              </div>
+              <div v-else class="absolute inset-0 flex flex-col justify-between p-4 text-white sm:p-5">
+                <p class="text-xs font-medium text-white/90">Video informasi rumah sakit</p>
+                <span class="grid h-14 w-14 place-items-center self-center rounded bg-[#ff0033] text-white shadow-lg">
+                  <svg viewBox="0 0 24 24" class="ml-1 h-7 w-7" fill="currentColor" aria-hidden="true">
+                    <path d="M8 5.5v13l11-6.5-11-6.5Z" />
+                  </svg>
+                </span>
+                <div class="flex items-center gap-3 text-[10px] text-white/75">
+                  <span class="text-xs">▶</span>
+                  <span>0:00</span>
+                  <span class="ml-auto">☼</span>
+                  <span>⛶</span>
+                </div>
               </div>
             </div>
           </div>
+
         </article>
       </section>
 
-      <section aria-labelledby="recent-title" class="flex min-h-[320px] min-w-0 flex-col rounded-lg border border-[#dbe3f0] bg-white p-4 shadow-[0_3px_12px_rgba(20,40,90,.06)] sm:p-5 lg:min-h-0">
-        <div class="flex items-center justify-between gap-3">
-          <h1 id="recent-title" class="text-base font-bold tracking-tight text-[#202b3c] sm:text-lg">Daftar Antrean</h1>
-          <span class="rounded-full bg-[#f2f4f7] px-3 py-1.5 text-[10px] font-semibold text-[#667085] sm:text-[11px]">
-            {{ activeDesks.length }} loket
+      <section aria-labelledby="recent-title" class="mx-auto mt-7 max-w-[1380px] px-4 sm:mt-9">
+        <div class="mb-4 flex items-center justify-between gap-3">
+          <h1 id="recent-title" class="text-lg font-bold tracking-tight text-[#202b3c] sm:text-xl">Panggilan terakhir per loket</h1>
+          <span class="rounded-full bg-[#e8f0ff] px-3 py-1.5 text-[10px] font-semibold text-[#4680ff] sm:text-[11px]">
+            {{ activeDesks.length }} loket aktif
           </span>
         </div>
 
-        <div v-if="activeDesks.length" class="mt-4 flex flex-col gap-3">
+        <div v-if="activeDesks.length" class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4">
           <article
             v-for="desk in activeDesks"
             :key="desk.id"
-            :class="recentQueueByDesk.get(desk.name)?.status === 'called' ? 'border-[#c7d2fe] bg-[#eef2ff]' : 'border-[#e4e7ec] bg-white'"
-            class="flex min-h-[76px] items-center justify-between gap-3 border px-3.5 py-3 sm:min-h-[84px] sm:px-4"
+            :class="recentQueueByDesk.get(desk.name) ? 'border-[#bfd2ff] bg-gradient-to-br from-[#eef4ff] to-[#f8faff]' : 'border-[#e3eaf3] bg-gradient-to-br from-white to-[#f3f6fb]'"
+            class="flex min-h-[116px] min-w-0 flex-col justify-between rounded border p-3.5 shadow-[0_2px_8px_rgba(35,36,67,.035)] sm:min-h-[130px] sm:p-4"
           >
-            <div class="flex min-w-0 items-center gap-2.5">
-              <span :class="recentQueueByDesk.get(desk.name)?.status === 'called' ? 'bg-[#4f46e5]' : 'bg-[#d0d5dd]'" class="h-2 w-2 shrink-0 rounded-full"></span>
+            <div class="flex items-center gap-2.5">
+              <span
+                :class="recentQueueByDesk.get(desk.name) ? 'bg-[#4680ff] text-white' : 'bg-[#e8f0ff] text-[#4680ff]'"
+                class="grid h-9 w-9 shrink-0 place-items-center rounded text-xs font-bold"
+              >
+                {{ desk.number }}
+              </span>
               <div class="min-w-0">
-                <p class="truncate text-xs font-bold uppercase tracking-wide text-[#344054] sm:text-sm">{{ desk.name }}</p>
-                <p :class="recentQueueByDesk.get(desk.name)?.status === 'called' ? 'text-[#667085]' : 'text-[#98a2b3]'" class="mt-0.5 text-[10px] sm:text-[11px]">
-                  {{ recentQueueByDesk.get(desk.name)?.status === 'called' ? 'Sedang dipanggil' : recentQueueByDesk.get(desk.name) ? 'Panggilan terakhir' : 'Menunggu panggilan' }}
+                <p class="truncate text-sm font-semibold text-[#202b3c]">{{ desk.name }}</p>
+                <p
+                  :class="recentQueueByDesk.get(desk.name) ? 'text-[#16a05a]' : 'text-[#748195]'"
+                  class="mt-1 text-[11px]"
+                >
+                  {{ recentQueueByDesk.get(desk.name) ? 'Terakhir dipanggil' : 'Menunggu panggilan' }}
                 </p>
               </div>
             </div>
-            <p :class="recentQueueByDesk.get(desk.name)?.status === 'called' ? 'text-[#312e81]' : 'text-[#202b3c]'" class="shrink-0 text-[clamp(1.5rem,3vw,2.4rem)] font-extrabold leading-none tracking-tight">
-              {{ recentQueueByDesk.get(desk.name)?.queue_number || '—' }}
-            </p>
+            <div class="flex items-end justify-between gap-2">
+              <p
+                :class="recentQueueByDesk.get(desk.name) ? 'text-[#4680ff]' : 'text-[#9aa6b5]'"
+                class="truncate text-2xl font-bold leading-none tracking-tight sm:text-[26px]"
+              >
+                {{ recentQueueByDesk.get(desk.name)?.queue_number || '—' }}
+              </p>
+              <p class="shrink-0 text-[10px] tabular-nums text-[#748195]">
+                {{ formatCallTime(recentQueueByDesk.get(desk.name)?.called_at) }}
+              </p>
+            </div>
           </article>
         </div>
-        <p v-else-if="!displayError" class="mt-4 border border-[#e4e7ec] px-4 py-6 text-center text-sm text-[#667085]">
+        <p v-else-if="!displayError" class="rounded border border-[#e3eaf3] bg-gradient-to-br from-white to-[#f3f6fb] px-4 py-5 text-center text-sm text-[#748195]">
           Belum ada loket aktif.
         </p>
       </section>
-    </div>
 
-    <footer class="mt-auto flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-1 bg-gradient-to-r from-[#1e3a8a] to-[#4338ca] px-4 py-2.5 text-[10px] text-white sm:px-6 sm:text-[11px]">
-      <p class="flex items-center gap-2 font-medium">
-        <span class="h-2 w-2 shrink-0 rounded-full bg-[#2ed06f]"></span>
-        Selamat datang — silakan perhatikan nomor antrean pada layar.
-      </p>
-      <p class="text-white/75">{{ historyStatus }}</p>
-    </footer>
+      <footer class="mx-auto mt-5 flex max-w-[1380px] items-center justify-between gap-3 border-t border-[#e4e9ef] px-4 pt-3 text-[10px] sm:text-[11px]">
+        <p class="flex items-center gap-2 text-[#16a05a]">
+          <span class="h-2 w-2 rounded-full bg-[#2ed06f]"></span>
+          Informasi antrean diperbarui otomatis
+        </p>
+        <p class="text-right text-[#748195]">{{ historyStatus }}</p>
+      </footer>
+    </div>
   </main>
 </template>
 
 <script setup>
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useQueueStore } from '@/stores/queueStore';
 import api from '@/services/api';
 import { announceQueue, stopAnnouncement, unlockCallAudio } from '@/services/callAudio';
@@ -153,9 +181,18 @@ const recentCalls = ref([]);
 const displayError = ref('');
 const historyStatus = ref('Riwayat panggilan belum tersedia');
 const now = ref(new Date());
+const displaySettings = ref({
+  name: 'RSUD Sehat Central',
+  address: '',
+  video: '',
+  running: '',
+});
 const videoId = ref('');
+const videoReady = ref(false);
 const audioEnabled = ref(false);
 let clockInterval;
+let videoLoadTimer = null;
+let videoIdleHandle = null;
 
 const enableAudio = async () => {
   audioEnabled.value = await unlockCallAudio();
@@ -177,7 +214,7 @@ const displayTime = computed(() => new Intl.DateTimeFormat('id-ID', {
 }).format(now.value));
 
 const videoUrl = computed(() => videoId.value
-  ? `https://www.youtube-nocookie.com/embed/${videoId.value}?autoplay=1&mute=1&playsinline=1&rel=0`
+  ? `https://www.youtube-nocookie.com/embed/${videoId.value}?autoplay=1&mute=1&controls=0&disablekb=1&fs=0&iv_load_policy=3&loop=1&playlist=${videoId.value}&playsinline=1&rel=0`
   : '');
 
 const recentQueueByDesk = computed(() => {
@@ -232,15 +269,6 @@ const extractYouTubeId = (value) => {
   }
 };
 
-const readVideoId = () => {
-  try {
-    return extractYouTubeId(window.localStorage.getItem('antrean-display-video-url') || '');
-  } catch (error) {
-    console.warn('URL video display tidak dapat dibaca dari localStorage:', error);
-    return '';
-  }
-};
-
 watch(() => queueStore.currentQueue, (queueNumber) => {
   if (!queueNumber || !queueStore.currentLoket) return;
   mergeRecentCalls([{
@@ -252,12 +280,25 @@ watch(() => queueStore.currentQueue, (queueNumber) => {
   announceQueue(queueNumber, queueStore.currentLoket);
 });
 
+const scheduleVideoLoad = () => {
+  if (!videoId.value || videoReady.value) return;
+  videoLoadTimer = setTimeout(() => {
+    if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
+      videoIdleHandle = window.requestIdleCallback(() => {
+        videoReady.value = true;
+      }, { timeout: 1500 });
+    } else {
+      videoReady.value = true;
+    }
+  }, 1500);
+};
+
 onMounted(async () => {
-  videoId.value = readVideoId();
   clockInterval = setInterval(() => { now.value = new Date(); }, 10000);
-  const [desksResult, recentResult] = await Promise.allSettled([
+  const [desksResult, recentResult, settingsResult] = await Promise.allSettled([
     api.listDesks(),
     api.listRecentCalls(),
+    api.getSettings(),
   ]);
   if (desksResult.status === 'fulfilled') {
     activeDesks.value = desksResult.value.data.filter((desk) => desk.is_active);
@@ -274,10 +315,45 @@ onMounted(async () => {
       : 'Riwayat panggilan gagal dimuat';
     console.error(historyStatus.value, recentResult.reason);
   }
+  if (settingsResult.status === 'fulfilled') {
+    Object.assign(displaySettings.value, settingsResult.value.data);
+    videoId.value = extractYouTubeId(displaySettings.value.video || '');
+  } else {
+    displayError.value = 'Pengaturan display gagal dimuat. Pastikan backend terbaru aktif.';
+    console.error(displayError.value, settingsResult.reason);
+  }
+  await nextTick();
+  scheduleVideoLoad();
 });
 
 onUnmounted(() => {
   clearInterval(clockInterval);
+  if (videoLoadTimer) clearTimeout(videoLoadTimer);
+  if (videoIdleHandle && typeof window !== 'undefined' && typeof window.cancelIdleCallback === 'function') {
+    window.cancelIdleCallback(videoIdleHandle);
+  }
   stopAnnouncement();
 });
 </script>
+
+<style scoped>
+.display-ticker {
+  animation: display-ticker-scroll 24s linear infinite;
+}
+
+@keyframes display-ticker-scroll {
+  from {
+    transform: translateX(100vw);
+  }
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .display-ticker {
+    animation: none;
+    margin-inline: auto;
+  }
+}
+</style>

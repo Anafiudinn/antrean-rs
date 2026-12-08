@@ -30,6 +30,21 @@ type Voucher struct {
 	IsActive bool   `json:"is_active"`
 }
 
+type SystemSettings struct {
+	Name     string  `json:"name"`
+	Address  string  `json:"address"`
+	Video    string  `json:"video"`
+	Running  string  `json:"running"`
+	Template string  `json:"template"`
+	Rate     float64 `json:"rate"`
+	Pitch    float64 `json:"pitch"`
+	Header   string  `json:"header"`
+	Footer   string  `json:"footer"`
+	Open     string  `json:"open"`
+	Close    string  `json:"close"`
+	Reset    bool    `json:"reset"`
+}
+
 type MasterDataRepository interface {
 	ListCategories(activeOnly bool) ([]*Category, error)
 	CreateCategory(category *Category) error
@@ -44,6 +59,8 @@ type MasterDataRepository interface {
 	CreateVoucher(voucher *Voucher) error
 	UpdateVoucher(voucher *Voucher) error
 	DeleteVoucher(id int) error
+	GetSettings() (*SystemSettings, error)
+	SaveSettings(settings *SystemSettings) error
 }
 
 type MasterDataUseCase interface {
@@ -59,4 +76,6 @@ type MasterDataUseCase interface {
 	CreateVoucher(voucher *Voucher) error
 	UpdateVoucher(voucher *Voucher) error
 	DeleteVoucher(id int) error
+	GetSettings() (*SystemSettings, error)
+	SaveSettings(settings *SystemSettings) error
 }

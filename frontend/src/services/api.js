@@ -74,6 +74,12 @@ export default {
   deleteVoucher(id) {
     return api.delete(`/vouchers/${id}`);
   },
+  getSettings() {
+    return api.get('/settings');
+  },
+  saveSettings(settings) {
+    return api.put('/settings', settings);
+  },
   
   // Local Print Agent Kiosk API
   printTicket(data) {

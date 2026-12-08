@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"log"
 	"net/http"
+	"time"
 
 	deliveryHttp "antrean-rs/internal/delivery/http"
 	"antrean-rs/internal/repository"
@@ -14,11 +15,12 @@ import (
 
 func main() {
 	// Buka koneksi SQLite dengan mode WAL & timeout 5 detik
-	db, err := sql.Open("sqlite", "./database.db?_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)&_pragma=foreign_keys(1)")
+	db, err := sql.Open("sqlite", "./database.db?_pragma=journal_mode(WAL)&_pragma=synchronous(NORMAL)&_pragma=busy_timeout(5000)&_pragma=foreign_keys(1)")
 	if err != nil {
 		log.Fatalf("Gagal terhubung ke database SQLite: %v", err)
 	}
 	defer db.Close()
+	db.SetMaxOpenConns(1)
 
 	if err := db.Ping(); err != nil {
 		log.Fatalf("Gagal mengakses database SQLite: %v", err)
@@ -33,8 +35,15 @@ func main() {
 	masterDataUC := usecase.NewMasterDataUseCase(repo)
 	router := deliveryHttp.NewRouter(uc, masterDataUC, hub)
 
-	log.Println("🚀 Backend Go Berjalan di port :8080 (SQLite WAL Mode Active)")
-	if err := http.ListenAndServe(":8080", router); err != nil {
+	server := &http.Server{
+		Addr:              ":8080",
+		Handler:           router,
+		ReadHeaderTimeout: 5 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
+
+	log.Println("🚀 Backend Go Berjalan di port :8080 (SQLite WAL Mode + In-Memory Cache Active)")
+	if err := server.ListenAndServe(); err != nil {
 		log.Fatalf("Server berhenti: %v", err)
 	}
 }
